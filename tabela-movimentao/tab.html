@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tabela de Movimentação Lotofácil</title>
+    <style>
+        body {
+            background: #111;
+            color: white;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            text-align: center;
+        }
+
+        table {
+            border-collapse: collapse;
+            margin: 20px auto;
+            /* Adicione uma margem para separar os botões da tabela */
+        }
+
+        th,
+        td {
+            border: 1px solid #444;
+            padding: 5px;
+            width: 28px;
+            height: 28px;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        th {
+            background: #333;
+        }
+
+        .concurso {
+            background: purple;
+            color: white;
+            font-weight: bold;
+        }
+
+        .especial {
+            background: red;
+            color: white;
+        }
+
+        .sorteada {
+            background: green;
+            color: white;
+            font-weight: bold;
+        }
+
+        .nao-sorteada {
+            background: white;
+            color: black;
+        }
+
+        /* Estilo para os botões */
+        #controles button {
+            padding: 10px 15px;
+            margin: 0 5px;
+            border: none;
+            border-radius: 5px;
+            background-color: #555;
+            color: white;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        #controles button:hover {
+            background-color: #777;
+        }
+
+        .tabela-container {
+            overflow-x: auto;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Tabela de Movimentação - Últimos Concursos</h1>
+
+    <div id="controles">
+          <button onclick="atualizarTabela(10)">10</button>
+          <button onclick="atualizarTabela(20)">20</button>
+          <button onclick="atualizarTabela(30)">30</button>
+    </div>
+
+    <div class="tabela-container">
+          <div id="tabela"></div>
+    </div>
+
+    <script>
+        const API_BASE = "https://api.guidi.dev.br/loteria/lotofacil";
+
+        async function buscarConcurso(numero) {
+            const res = await fetch(`${API_BASE}/${numero}`);
+            return res.json();
+        }
+
+        async function buscarUltimosConcursos(qtd = 10) {
+            // Busca o último concurso
+            const ultimo = await fetch(`${API_BASE}/ultimo`).then(r => r.json());
+            const numeroUltimo = ultimo.numero || ultimo.concurso || ultimo.numeroConcurso;
+
+            let concursos = [ultimo];
+
+            // Busca concursos anteriores
+            for (let i = 1; i < qtd; i++) {
+                let numero = numeroUltimo - i;
+                let dados = await buscarConcurso(numero);
+                concursos.push(dados);
+            }
+
+            return concursos.reverse();
+        }
+
+        function montarTabela(concursos) {
+            let html = "<table><tr><th>Concurso</th>";
+            for (let i = 1; i <= 25; i++) {
+                html += `<th>${String(i).padStart(2, '0')}</th>`;
+            }
+            html += "</tr>";
+
+            concursos.forEach(c => {
+                const classeConcurso = c.indicadorConcursoEspecial === 1 ? "especial" : "concurso";
+                html += `<tr><td class="${classeConcurso}">${c.numero || c.concurso}</td>`;
+                for (let i = 1; i <= 25; i++) {
+                    const dezena = String(i).padStart(2, '0');
+                    if (c.listaDezenas.includes(dezena)) {
+                        html += `<td class="sorteada">${dezena}</td>`;
+                    } else {
+                        html += `<td class="nao-sorteada">${dezena}</td>`;
+                    }
+                }
+                html += "</tr>";
+            });
+
+            html += "</table>";
+            document.getElementById("tabela").innerHTML = html;
+        }
+
+        // Nova função para atualizar a tabela
+        async function atualizarTabela(qtd) {
+            document.getElementById("tabela").innerHTML = "Carregando...";
+            const concursos = await buscarUltimosConcursos(qtd);
+            montarTabela(concursos);
+        }
+
+        // Chama a função ao carregar a página para exibir os 10 concursos iniciais
+        atualizarTabela(10);
+    </script>
+
+</body>
+
+</html>
